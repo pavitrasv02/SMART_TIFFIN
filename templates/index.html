@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ app_name }} – Smart Lunch Order Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       TOP NAVIGATION BAR
+  ═══════════════════════════════════════════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-inner">
+
+      <!-- Brand -->
+      <div class="brand">
+        <span class="brand-leaf">🌿</span>
+        <div class="brand-text">
+          <span class="brand-name">{{ app_name }}</span>
+          <span class="brand-location">{{ app_location }}</span>
+        </div>
+      </div>
+
+      <!-- Right cluster -->
+      <div class="topbar-right">
+        <!-- Live IST Clock -->
+        <div class="clock-pill" id="clock-pill">
+          <span class="clock-dot"></span>
+          <span id="live-clock">--:-- -- IST</span>
+        </div>
+
+        <!-- Cutoff badge -->
+        <div class="cutoff-badge" id="cutoff-badge">
+          <span class="cutoff-icon">⏰</span>
+          <span>Cutoff: 10:00 AM IST</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       TAB TOGGLE
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="tab-wrapper">
+    <div class="tab-toggle" role="tablist">
+      <button class="tab-btn active" id="tab-order" role="tab"
+              aria-selected="true" aria-controls="panel-order"
+              onclick="switchTab('order')">
+        🧾 Office Order Portal
+      </button>
+      <button class="tab-btn" id="tab-dashboard" role="tab"
+              aria-selected="false" aria-controls="panel-dashboard"
+              onclick="switchTab('dashboard')">
+        📊 Kitchen Dashboard
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       MAIN CONTENT
+  ═══════════════════════════════════════════════════════════════ -->
+  <main class="main-content">
+
+    <!-- ─────────────────────────────────────────────────────────────
+         PANEL 1 – OFFICE ORDER PORTAL
+    ───────────────────────────────────────────────────────────── -->
+    <section id="panel-order" class="panel active" role="tabpanel"
+             aria-labelledby="tab-order">
+
+      <div class="order-card card">
+
+        <div class="card-header">
+          <h1 class="card-title">Place Your Lunch Order</h1>
+          <p class="card-subtitle">
+            Submit before <strong>10:00 AM IST</strong> to guarantee delivery today.
+          </p>
+        </div>
+
+        <form id="order-form" novalidate>
+
+          <!-- Office Name -->
+          <div class="form-group">
+            <label class="form-label" for="office-name">Office / Organisation Name</label>
+            <input class="form-input" type="text" id="office-name"
+                   placeholder="e.g. Hebbal Software Office"
+                   autocomplete="organization" required />
+          </div>
+
+          <!-- Kitchen Selector -->
+          <div class="form-group">
+            <label class="form-label">Select Kitchen</label>
+            <div class="kitchen-toggle" role="radiogroup" aria-label="Kitchen selection">
+              <label class="kitchen-option">
+                <input type="radio" name="kitchen" value="Kitchen 1" checked />
+                <span class="kitchen-label">
+                  <span class="kitchen-icon">🍳</span>
+                  Kitchen 1
+                </span>
+              </label>
+              <label class="kitchen-option">
+                <input type="radio" name="kitchen" value="Kitchen 2" />
+                <span class="kitchen-label">
+                  <span class="kitchen-icon">🥘</span>
+                  Kitchen 2
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Quantity Row -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="veg-qty">
+                <span class="dot dot-green"></span> Veg Boxes
+              </label>
+              <input class="form-input qty-input" type="number" id="veg-qty"
+                     value="0" min="0" max="500" placeholder="0" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="non-veg-qty">
+                <span class="dot dot-rose"></span> Non-Veg Boxes
+              </label>
+              <input class="form-input qty-input" type="number" id="non-veg-qty"
+                     value="0" min="0" max="500" placeholder="0" />
+            </div>
+          </div>
+
+          <!-- Simulate Time (Demo / Testing) -->
+          <div class="form-group simulate-group">
+            <label class="form-label simulate-label" for="sim-time">
+              <span class="sim-badge">DEMO</span>
+              Simulate Order Time (IST)
+              <span class="sim-hint">Leave blank to use real server time</span>
+            </label>
+            <input class="form-input sim-input" type="time" id="sim-time"
+                   placeholder="HH:MM" />
+          </div>
+
+          <!-- Submit -->
+          <button class="btn-submit" type="submit" id="submit-btn">
+            <span id="submit-text">Submit Order</span>
+            <span id="submit-spinner" class="spinner hidden" aria-hidden="true"></span>
+          </button>
+
+        </form>
+
+        <!-- Confirmation Banner -->
+        <div id="order-banner" class="order-banner hidden" role="alert" aria-live="polite">
+          <span class="banner-icon" id="banner-icon"></span>
+          <span id="banner-message"></span>
+        </div>
+
+      </div><!-- /.order-card -->
+
+    </section><!-- /#panel-order -->
+
+
+    <!-- ─────────────────────────────────────────────────────────────
+         PANEL 2 – KITCHEN DASHBOARD
+    ───────────────────────────────────────────────────────────── -->
+    <section id="panel-dashboard" class="panel" role="tabpanel"
+             aria-labelledby="tab-dashboard" aria-hidden="true">
+
+      <!-- KPI Cards row -->
+      <div class="kpi-grid" id="kpi-grid">
+
+        <div class="kpi-card card">
+          <span class="kpi-icon">📦</span>
+          <div class="kpi-body">
+            <div class="kpi-value" id="kpi-total-boxes">—</div>
+            <div class="kpi-label">Total Accepted Boxes</div>
+          </div>
+        </div>
+
+        <div class="kpi-card card">
+          <span class="kpi-icon">🥦</span>
+          <div class="kpi-body">
+            <div class="kpi-value" id="kpi-total-veg">—</div>
+            <div class="kpi-label">Veg Boxes</div>
+          </div>
+        </div>
+
+        <div class="kpi-card card">
+          <span class="kpi-icon">🍗</span>
+          <div class="kpi-body">
+            <div class="kpi-value" id="kpi-total-non-veg">—</div>
+            <div class="kpi-label">Non-Veg Boxes</div>
+          </div>
+        </div>
+
+        <div class="kpi-card card">
+          <span class="kpi-icon">📊</span>
+          <div class="kpi-body">
+            <div class="kpi-value kpi-ratio" id="kpi-ratio">—</div>
+            <div class="kpi-label">Accepted vs. Rejected</div>
+          </div>
+        </div>
+
+      </div><!-- /.kpi-grid -->
+
+      <!-- Kitchen Breakdown Card -->
+      <div class="card kitchen-breakdown-card">
+        <h2 class="section-title">Kitchen Breakdown <span class="today-badge" id="today-label">Today</span></h2>
+        <div class="kitchen-cols" id="kitchen-cols">
+          <div class="kitchen-col" id="kitchen1-col">
+            <div class="kitchen-col-header">
+              <span class="kitchen-dot k1"></span>
+              <strong>Kitchen 1</strong>
+            </div>
+            <div class="kitchen-stat">
+              <span class="stat-label">Veg</span>
+              <span class="stat-val" id="k1-veg">—</span>
+            </div>
+            <div class="kitchen-stat">
+              <span class="stat-label">Non-Veg</span>
+              <span class="stat-val" id="k1-non-veg">—</span>
+            </div>
+            <div class="kitchen-stat kitchen-stat-total">
+              <span class="stat-label">Total</span>
+              <span class="stat-val" id="k1-total">—</span>
+            </div>
+          </div>
+
+          <div class="kitchen-divider"></div>
+
+          <div class="kitchen-col" id="kitchen2-col">
+            <div class="kitchen-col-header">
+              <span class="kitchen-dot k2"></span>
+              <strong>Kitchen 2</strong>
+            </div>
+            <div class="kitchen-stat">
+              <span class="stat-label">Veg</span>
+              <span class="stat-val" id="k2-veg">—</span>
+            </div>
+            <div class="kitchen-stat">
+              <span class="stat-label">Non-Veg</span>
+              <span class="stat-val" id="k2-non-veg">—</span>
+            </div>
+            <div class="kitchen-stat kitchen-stat-total">
+              <span class="stat-label">Total</span>
+              <span class="stat-val" id="k2-total">—</span>
+            </div>
+          </div>
+        </div>
+      </div><!-- /.kitchen-breakdown-card -->
+
+      <!-- Orders Ledger -->
+      <div class="card ledger-card">
+        <div class="ledger-header">
+          <h2 class="section-title">Today's Order Ledger</h2>
+          <button class="btn-refresh" id="refresh-btn" onclick="loadDashboard()" aria-label="Refresh dashboard">
+            <span id="refresh-icon">↻</span> Refresh
+          </button>
+        </div>
+
+        <div class="table-wrapper">
+          <table class="ledger-table" id="ledger-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Office / Organisation</th>
+                <th>Kitchen</th>
+                <th>🥦 Veg</th>
+                <th>🍗 Non-Veg</th>
+                <th>Time (IST)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body">
+              <tr>
+                <td colspan="7" class="loading-cell">Loading orders…</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div><!-- /.ledger-card -->
+
+    </section><!-- /#panel-dashboard -->
+
+  </main><!-- /.main-content -->
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════════════════════════ -->
+  <footer class="footer">
+    <p>{{ app_name }} &bull; {{ app_location }} &bull; Smart Lunch Order Management System</p>
+    <p class="footer-sub">Cutoff strictly enforced at 10:00 AM IST every weekday</p>
+  </footer>
+
+  <script>
+    // Pass config values to JS
+    window.APP_CONFIG = {
+      cutoffHour:   {{ cutoff_hour }},
+      cutoffMinute: {{ cutoff_minute }}
+    };
+  </script>
+  <script src="/static/js/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: annapoorna-tiffin-centre
+    runtime: python
+    plan: free
+
+    # Build
+    buildCommand: pip install -r requirements.txt
+
+    # Start
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+
+    # Environment variables
+    envVars:
+      - key: TZ
+        value: Asia/Kolkata
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: DATABASE_PATH
+        value: /opt/render/project/src/orders.db
+
+    # Persistent disk so SQLite survives deploys
+    disk:
+      name: tiffin-db
+      mountPath: /opt/render/project/src
+      sizeGB: 1
+
+    # Health-check
+    healthCheckPath: /
