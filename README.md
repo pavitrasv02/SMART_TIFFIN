@@ -324,9 +324,9 @@ This project is provided as-is for demonstration purposes. If you plan to use it
 ## 📞 Contact & Live Demo
 
 - **Client**: Annapoorna Tiffin Centre, Mysuru
-- **Developer**: [Your Name / Org]
-- **Live Demo**: [LIVE_APP_URL_PLACEHOLDER]  
-  *(Replace with actual Render URL after deployment)*
+- **Developer**: Pavitra S V
+- **Live Demo**: [click here](https://smart-tiffin.onrender.com) 
+
 
 ---
 
