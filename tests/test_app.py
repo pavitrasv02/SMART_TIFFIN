@@ -358,3 +358,165 @@ class TestDashboardAPI:
         """1 of the 4 seed orders is rejected (Law College, 10:04)."""
         stats = client.get("/api/dashboard").get_json()["stats"]
         assert stats["rejected_count"] == 1
+
+
+# ---------------------------------------------------------------------------
+# 9. /reset-demo restores the 4 canonical seed orders
+# ---------------------------------------------------------------------------
+
+class TestResetDemo:
+
+    def test_reset_demo_redirects(self, client):
+        """/reset-demo must return a redirect (3xx)."""
+        res = client.post("/reset-demo")
+        assert res.status_code in (301, 302, 303, 307, 308), (
+            f"Expected redirect, got {res.status_code}"
+        )
+
+    def test_reset_demo_restores_four_orders(self, client):
+        """After reset, the DB must contain exactly 4 orders."""
+        # First, add some extra orders to dirty the DB
+        post_order(client, "Extra Office A", "Kitchen 1", 10, 5, 8, 0)
+        post_order(client, "Extra Office B", "Kitchen 2", 20, 0, 9, 0)
+        post_order(client, "Late Extra",     "Kitchen 1",  0, 3, 11, 0)
+
+        # Reset
+        res = client.post("/reset-demo")
+        assert res.status_code in (301, 302, 303, 307, 308)
+
+        # Dashboard must reflect the original 4 orders (3 accepted, 1 rejected)
+        data  = client.get("/api/dashboard").get_json()
+        stats = data["stats"]
+
+        assert stats["accepted_count"] == 3, (
+            f"Expected 3 accepted after reset, got {stats['accepted_count']}"
+        )
+        assert stats["rejected_count"] == 1, (
+            f"Expected 1 rejected after reset, got {stats['rejected_count']}"
+        )
+
+    def test_reset_demo_restores_exact_totals(self, client):
+        """After reset, grand totals must be 85 Veg + 20 Non-Veg = 105 boxes."""
+        # Dirty the DB
+        post_order(client, "Office X", "Kitchen 1", 100, 50, 7, 0)
+
+        # Reset
+        client.post("/reset-demo")
+
+        stats = client.get("/api/dashboard").get_json()["stats"]
+        assert stats["total_veg"]     == 85,  f"Expected 85 veg, got {stats['total_veg']}"
+        assert stats["total_non_veg"] == 20,  f"Expected 20 non-veg, got {stats['total_non_veg']}"
+        assert stats["total_boxes"]   == 105, f"Expected 105 total, got {stats['total_boxes']}"
+
+    def test_reset_demo_restores_kitchen_breakdown(self, client):
+        """After reset, kitchen breakdown must match original seed totals."""
+        post_order(client, "Noise Office", "Kitchen 2", 50, 50, 8, 0)
+        client.post("/reset-demo")
+
+        k = client.get("/api/dashboard").get_json()["stats"]["kitchens"]
+
+        k1 = k.get("Kitchen 1", {})
+        assert k1.get("veg")     == 55, f"K1 veg should be 55, got {k1.get('veg')}"
+        assert k1.get("non_veg") == 20, f"K1 non-veg should be 20, got {k1.get('non_veg')}"
+
+        k2 = k.get("Kitchen 2", {})
+        assert k2.get("veg")     == 30, f"K2 veg should be 30, got {k2.get('veg')}"
+        assert k2.get("non_veg") ==  0, f"K2 non-veg should be 0, got {k2.get('non_veg')}"
+
+    def test_reset_demo_idempotent(self, client):
+        """Calling /reset-demo twice must leave totals unchanged."""
+        client.post("/reset-demo")
+        after_first  = client.get("/api/dashboard").get_json()["stats"]["total_boxes"]
+
+        client.post("/reset-demo")
+        after_second = client.get("/api/dashboard").get_json()["stats"]["total_boxes"]
+
+        assert after_first == after_second == 105
+
+
+# ---------------------------------------------------------------------------
+# 10. /reset-zero wipes all orders and sets every KPI to 0
+# ---------------------------------------------------------------------------
+
+class TestResetZero:
+
+    def test_reset_zero_redirects(self, client):
+        """/reset-zero must return a redirect (3xx)."""
+        res = client.post("/reset-zero")
+        assert res.status_code in (301, 302, 303, 307, 308), (
+            f"Expected redirect, got {res.status_code}"
+        )
+
+    def test_reset_zero_empties_grand_totals(self, client):
+        """After /reset-zero, total_boxes, total_veg, total_non_veg are all 0."""
+        client.post("/reset-zero")
+        stats = client.get("/api/dashboard").get_json()["stats"]
+
+        assert stats["total_boxes"]   == 0, f"total_boxes should be 0, got {stats['total_boxes']}"
+        assert stats["total_veg"]     == 0, f"total_veg should be 0, got {stats['total_veg']}"
+        assert stats["total_non_veg"] == 0, f"total_non_veg should be 0, got {stats['total_non_veg']}"
+
+    def test_reset_zero_empties_order_counts(self, client):
+        """After /reset-zero, accepted_count and rejected_count are both 0."""
+        client.post("/reset-zero")
+        stats = client.get("/api/dashboard").get_json()["stats"]
+
+        assert stats["accepted_count"] == 0, (
+            f"accepted_count should be 0, got {stats['accepted_count']}"
+        )
+        assert stats["rejected_count"] == 0, (
+            f"rejected_count should be 0, got {stats['rejected_count']}"
+        )
+
+    def test_reset_zero_empties_kitchen_breakdown(self, client):
+        """After /reset-zero, both kitchens have 0 veg, 0 non-veg, 0 total."""
+        client.post("/reset-zero")
+        kitchens = client.get("/api/dashboard").get_json()["stats"]["kitchens"]
+
+        # Neither kitchen should appear in the grouping (no accepted rows)
+        k1 = kitchens.get("Kitchen 1", {"veg": 0, "non_veg": 0})
+        k2 = kitchens.get("Kitchen 2", {"veg": 0, "non_veg": 0})
+
+        assert k1["veg"]     == 0, f"K1 veg should be 0, got {k1['veg']}"
+        assert k1["non_veg"] == 0, f"K1 non-veg should be 0, got {k1['non_veg']}"
+        assert k2["veg"]     == 0, f"K2 veg should be 0, got {k2['veg']}"
+        assert k2["non_veg"] == 0, f"K2 non-veg should be 0, got {k2['non_veg']}"
+
+    def test_reset_zero_ledger_is_empty(self, client):
+        """After /reset-zero, the order ledger for today must be empty."""
+        client.post("/reset-zero")
+        orders = client.get("/api/dashboard").get_json()["orders"]
+
+        assert orders == [], f"Expected empty order list, got {orders}"
+
+    def test_reset_zero_then_new_order_works(self, client):
+        """After /reset-zero, a new accepted order increments totals from 0."""
+        client.post("/reset-zero")
+
+        # Submit one accepted order: 10 veg + 5 non-veg
+        post_order(client, "Fresh Start Office", "Kitchen 1", 10, 5, 8, 0)
+
+        stats = client.get("/api/dashboard").get_json()["stats"]
+        assert stats["total_boxes"]    == 15
+        assert stats["total_veg"]      == 10
+        assert stats["total_non_veg"]  == 5
+        assert stats["accepted_count"] == 1
+        assert stats["rejected_count"] == 0
+
+    def test_reset_zero_then_reset_demo_restores_seed(self, client):
+        """reset-zero followed by reset-demo must restore the full seed data."""
+        client.post("/reset-zero")
+        client.post("/reset-demo")
+
+        stats = client.get("/api/dashboard").get_json()["stats"]
+        assert stats["total_boxes"]    == 105
+        assert stats["accepted_count"] == 3
+        assert stats["rejected_count"] == 1
+
+    def test_reset_zero_idempotent(self, client):
+        """Calling /reset-zero twice must leave totals at 0."""
+        client.post("/reset-zero")
+        client.post("/reset-zero")
+
+        stats = client.get("/api/dashboard").get_json()["stats"]
+        assert stats["total_boxes"] == 0

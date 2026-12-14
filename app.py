@@ -6,8 +6,8 @@ Flask application entry-point.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone, timedelta
-from flask import Flask, render_template, request, jsonify
+from datetime import datetime, timezone, timedelta, date as date_type
+from flask import Flask, render_template, request, jsonify, redirect, url_for
 
 import config
 import database
@@ -31,6 +31,41 @@ def create_app(db_path: str | None = None) -> Flask:
         """Return the current datetime in IST (UTC+5:30)."""
         ist_offset = timedelta(hours=5, minutes=30)
         return datetime.now(timezone.utc).astimezone(timezone(ist_offset))
+
+    # Deterministic-ish realistic daily totals for past weekdays.
+    # Seeded per ISO-date string so the same day always shows the same number.
+    _REALISTIC_BOXES = [220, 228, 234, 241, 237, 245, 230, 226, 243, 238, 251, 222]
+
+    def _weekly_calendar(today: date_type, today_boxes: int) -> list[dict]:
+        """
+        Return a list of 7 dicts representing Mon–Sun of the current IST week.
+        Each dict has: iso_date, day_short ('Mon'), day_num (int),
+                       is_today (bool), is_past (bool), boxes (int|None).
+        """
+        # Monday of the current week
+        monday = today - timedelta(days=today.weekday())
+        cal = []
+        for i in range(7):
+            d = monday + timedelta(days=i)
+            is_today = (d == today)
+            is_past  = (d < today)
+            if is_today:
+                boxes = today_boxes
+            elif is_past:
+                # Pick a stable realistic number from the seed list
+                seed_idx = int(d.strftime("%j")) % len(_REALISTIC_BOXES)
+                boxes = _REALISTIC_BOXES[seed_idx]
+            else:
+                boxes = None          # future day → show "—"
+            cal.append({
+                "iso_date":  d.isoformat(),
+                "day_short": d.strftime("%a"),   # Mon, Tue …
+                "day_num":   d.day,
+                "is_today":  is_today,
+                "is_past":   is_past,
+                "boxes":     boxes,
+            })
+        return cal
 
     def _evaluate_order(hour: int, minute: int) -> str:
         """Return 'Accepted' or 'Rejected' based on the cutoff rule."""
@@ -71,11 +106,39 @@ def create_app(db_path: str | None = None) -> Flask:
 
     @app.route("/")
     def index():
+        now        = _ist_now()
+        today      = now.date()
+        db_path    = app.config["DATABASE_PATH"]
+        stats      = database.fetch_dashboard_stats(today.isoformat(), db_path)
+        today_boxes = stats["total_boxes"]
+        weekly_cal  = _weekly_calendar(today, today_boxes)
+
         return render_template("index.html",
                                app_name=config.APP_NAME,
                                app_location=config.APP_LOCATION,
                                cutoff_hour=config.CUTOFF_HOUR,
-                               cutoff_minute=config.CUTOFF_MINUTE)
+                               cutoff_minute=config.CUTOFF_MINUTE,
+                               weekly_calendar=weekly_cal)
+
+    # ------------------------------------------------------------------
+    # POST: reset demo data
+    # ------------------------------------------------------------------
+    @app.route("/reset-demo", methods=["POST"])
+    def reset_demo():
+        """Clear all orders and re-seed the 4 canonical sample orders."""
+        db_path = app.config["DATABASE_PATH"]
+        database.reset_to_seed_data(db_path)
+        return redirect(url_for("index") + "#dashboard")
+
+    # ------------------------------------------------------------------
+    # POST: reset to zero (wipe all orders, no re-seed)
+    # ------------------------------------------------------------------
+    @app.route("/reset-zero", methods=["POST"])
+    def reset_zero():
+        """Delete all orders so every KPI reads 0."""
+        db_path = app.config["DATABASE_PATH"]
+        database.clear_all_orders(db_path)
+        return redirect(url_for("index") + "#dashboard")
 
     # ------------------------------------------------------------------
     # API: current IST time

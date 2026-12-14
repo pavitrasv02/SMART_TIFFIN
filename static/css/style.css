@@ -634,6 +634,183 @@ body {
 .time-cell   { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .qty-cell    { font-variant-numeric: tabular-nums; text-align: center; }
 
+/* ── Dashboard Toolbar ───────────────────────────────── */
+
+/*
+ * Two-sided flexbox header:
+ *   left  → title block + action buttons (side-by-side)
+ *   right → 7-day calendar strip pushed to far right
+ */
+.dash-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+/* Left cluster */
+.dash-toolbar-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.dash-title-block { line-height: 1; }
+
+.dash-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--slate-900);
+  letter-spacing: -0.02em;
+  margin-bottom: 3px;
+}
+
+.dash-subtitle {
+  font-size: 12px;
+  color: var(--slate-400);
+  font-weight: 400;
+}
+
+/* Action buttons row (side-by-side) */
+.dash-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Shared base for both action buttons */
+.btn-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--dur) var(--ease);
+  box-shadow: var(--shadow-xs);
+  border: 1.5px solid transparent;
+  flex-shrink: 0;
+}
+.btn-action:active { transform: translateY(1px); }
+
+.action-icon {
+  font-size: 13px;
+  display: inline-block;
+  line-height: 1;
+  transition: transform 0.4s var(--ease);
+}
+
+/* ↻ Reset Demo Data — rose accent */
+.btn-action-demo {
+  background: var(--white);
+  border-color: var(--rose-border);
+  color: var(--rose-text);
+}
+.btn-action-demo:hover {
+  background: var(--rose);
+  border-color: var(--rose-text);
+  box-shadow: var(--shadow-sm);
+}
+.btn-action-demo:hover .action-icon { transform: rotate(-180deg); }
+
+/* ⊘ Reset to 0 — slate/neutral accent */
+.btn-action-zero {
+  background: var(--white);
+  border-color: var(--slate-200);
+  color: var(--slate-500);
+}
+.btn-action-zero:hover {
+  background: var(--slate-50);
+  border-color: var(--slate-500);
+  color: var(--slate-900);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── 7-Day Weekly Calendar Strip ─────────────────────── */
+
+.cal-strip {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 10px 7px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--white);
+  min-width: 52px;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--dur) var(--ease);
+}
+
+/* Past days */
+.cal-day.cal-past {
+  background: var(--slate-50);
+  border-color: var(--border-soft);
+}
+
+/* Today – deep green highlight */
+.cal-day.cal-today {
+  background: var(--green-primary);
+  border-color: var(--green-dark);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Future days – muted */
+.cal-day.cal-future {
+  background: var(--white);
+  opacity: 0.55;
+}
+
+.cal-dow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--slate-500);
+  line-height: 1;
+}
+.cal-today .cal-dow  { color: rgba(255,255,255,0.80); }
+.cal-past  .cal-dow  { color: var(--slate-400); }
+.cal-future .cal-dow { color: var(--slate-400); }
+
+.cal-num {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--slate-900);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.cal-today  .cal-num  { color: var(--white); }
+.cal-past   .cal-num  { color: var(--slate-700); }
+.cal-future .cal-num  { color: var(--slate-400); }
+
+.cal-boxes {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--green-primary);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.cal-today .cal-boxes  { color: var(--green-light); }
+.cal-past  .cal-boxes  { color: var(--slate-500); }
+.cal-future .cal-boxes { color: var(--slate-400); font-weight: 400; }
+
 /* ── Footer ───────────────────────────────────────────── */
 .footer {
   border-top: 1px solid var(--border);
@@ -673,6 +850,12 @@ body {
 
   .ledger-header { padding: 16px; }
   .form-row      { grid-template-columns: 1fr; gap: 0; }
+
+  /* Toolbar: stack left block + calendar vertically on small screens */
+  .dash-toolbar        { flex-direction: column; align-items: flex-start; }
+  .dash-toolbar-left   { width: 100%; }
+  .cal-strip           { overflow-x: auto; width: 100%; padding-bottom: 2px; }
+  .cal-day             { min-width: 46px; padding: 7px 8px 6px; }
 }
 
 @media (max-width: 420px) {

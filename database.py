@@ -126,6 +126,50 @@ def fetch_today_orders(
         conn.close()
 
 
+def clear_all_orders(db_path: str = DATABASE_PATH) -> None:
+    """
+    Delete every row from the orders table and reset the autoincrement counter.
+    Used by the /reset-zero route so the dashboard shows all-zero KPIs.
+    """
+    conn = get_connection(db_path)
+    try:
+        with conn:
+            conn.execute("DELETE FROM orders")
+            conn.execute("DELETE FROM sqlite_sequence WHERE name = 'orders'")
+    finally:
+        conn.close()
+
+
+def reset_to_seed_data(db_path: str = DATABASE_PATH) -> None:
+    """
+    Delete ALL orders from the table and re-insert the 4 canonical seed rows.
+    Used by the /reset-demo route so presentations always start clean.
+    """
+    conn = get_connection(db_path)
+    try:
+        with conn:
+            conn.execute("DELETE FROM orders")
+            # Reset the autoincrement counter so IDs start from 1 again
+            conn.execute(
+                "DELETE FROM sqlite_sequence WHERE name = 'orders'"
+            )
+            today = date.today().isoformat()
+            conn.executemany(
+                """
+                INSERT INTO orders
+                    (office_name, kitchen, veg_qty, non_veg_qty,
+                     status, order_date, order_time)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    (o[0], o[1], o[2], o[3], o[4], today, o[5])
+                    for o in SEED_ORDERS
+                ],
+            )
+    finally:
+        conn.close()
+
+
 def fetch_dashboard_stats(
     order_date: str,
     db_path: str = DATABASE_PATH,

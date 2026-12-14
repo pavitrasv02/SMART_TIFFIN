@@ -10,8 +10,8 @@ import os
 # Orders submitted BEFORE this time are ACCEPTED.
 # Orders submitted AT or AFTER this time are REJECTED.
 # ---------------------------------------------------------------------------
-CUTOFF_HOUR: int = 10
-CUTOFF_MINUTE: int = 0
+CUTOFF_HOUR: int = 11
+CUTOFF_MINUTE: int = 30
 
 # ---------------------------------------------------------------------------
 # Database

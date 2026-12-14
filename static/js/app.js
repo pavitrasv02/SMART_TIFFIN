@@ -238,6 +238,10 @@ function renderDashboard(data) {
     todayLabel.textContent = date === today ? 'Today' : date;
   }
 
+  // ── Calendar strip – update live today cell ──
+  const liveBoxEl = $('.cal-live-boxes');
+  if (liveBoxEl) liveBoxEl.textContent = stats.total_boxes;
+
   // ── Kitchen Breakdown ──
   const k = stats.kitchens || {};
 
@@ -289,6 +293,23 @@ function escHtml(str) {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+/* ── Reset Demo ────────────────────────────────────────── */
+
+function confirmReset() {
+  return window.confirm(
+    'Reset demo data?\n\nThis will delete all current orders and restore the 4 original Mysuru sample orders.'
+  );
+}
+
+function confirmResetZero() {
+  return window.confirm(
+    'Reset to zero?\n\nThis will permanently delete ALL orders. Kitchen 1, Kitchen 2, and all box counts will drop to 0.'
+  );
+}
+
+window.confirmReset     = confirmReset;
+window.confirmResetZero = confirmResetZero;
 
 /* ── Init ──────────────────────────────────────────────── */
 

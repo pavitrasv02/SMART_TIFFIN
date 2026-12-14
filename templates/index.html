@@ -166,6 +166,59 @@
     <section id="panel-dashboard" class="panel" role="tabpanel"
              aria-labelledby="tab-dashboard" aria-hidden="true">
 
+      <!-- Dashboard header: left = title + action buttons, right = calendar strip -->
+      <div class="dash-toolbar">
+
+        <!-- LEFT: title + action buttons -->
+        <div class="dash-toolbar-left">
+          <div class="dash-title-block">
+            <h2 class="dash-title">Kitchen Dashboard</h2>
+            <p class="dash-subtitle">Live order totals for today · Asia/Kolkata</p>
+          </div>
+          <div class="dash-actions">
+            <!-- Reset Demo Data -->
+            <form method="POST" action="/reset-demo" id="reset-demo-form"
+                  onsubmit="return confirmReset()">
+              <button class="btn-action btn-action-demo" type="submit" id="reset-demo-btn"
+                      aria-label="Reset to original 4 Mysuru sample orders">
+                <span class="action-icon">↻</span>
+                Reset Demo Data
+              </button>
+            </form>
+            <!-- Reset to Zero -->
+            <form method="POST" action="/reset-zero" id="reset-zero-form"
+                  onsubmit="return confirmResetZero()">
+              <button class="btn-action btn-action-zero" type="submit" id="reset-zero-btn"
+                      aria-label="Delete all orders and reset everything to zero">
+                <span class="action-icon">⊘</span>
+                Reset to 0
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- RIGHT: 7-Day Weekly Calendar Strip -->
+        <div class="cal-strip" aria-label="This week's order totals">
+          {% for day in weekly_calendar %}
+          <div class="cal-day {% if day.is_today %}cal-today{% elif day.is_past %}cal-past{% else %}cal-future{% endif %}"
+               title="{{ day.iso_date }}">
+            <span class="cal-dow">{{ day.day_short }}</span>
+            <span class="cal-num">{{ day.day_num }}</span>
+            <span class="cal-boxes" id="cal-boxes-{{ day.iso_date }}">
+              {%- if day.is_today -%}
+                <span class="cal-live-boxes">{{ day.boxes }}</span>
+              {%- elif day.boxes is not none -%}
+                {{ day.boxes }}
+              {%- else -%}
+                —
+              {%- endif -%}
+            </span>
+          </div>
+          {% endfor %}
+        </div>
+
+      </div><!-- /.dash-toolbar -->
+
       <!-- KPI Cards row -->
       <div class="kpi-grid" id="kpi-grid">
 
